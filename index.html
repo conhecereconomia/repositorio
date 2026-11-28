@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repositório de Monografias — Ciências Econômicas · UESC</title>
+<meta name="description" content="Repositório consultável das monografias do curso de Ciências Econômicas da UESC: busca por autor, orientador, área, ano e palavras-chave, orientadores, premiadas e panorama da produção.">
+<link rel="icon" type="image/png" href="./assets/logo_colegiado.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* primitivos — identidade UESC */
+  --p-paper: oklch(0.975 0.004 240);   /* branco gelo */
+  --p-ink: oklch(0.27 0.03 258);       /* azul-marinho quase preto */
+  --p-accent: oklch(0.46 0.12 256);    /* azul institucional UESC */
+  --p-accent-2: oklch(0.72 0.15 85);   /* amarelo das chamas do brasão */
+  --p-blue-soft: oklch(0.92 0.02 245); /* azul bem claro p/ superfícies */
+  --p-navy: oklch(0.30 0.085 258);     /* azul-marinho do globo do colegiado */
+  --p-muted: oklch(0.47 0.02 258);
+  /* semânticos */
+  --surface: var(--p-paper);
+  --surface-2: var(--p-blue-soft);
+  --text: var(--p-ink);
+  --text-2: var(--p-muted);
+  --accent: var(--p-accent);
+  --award: var(--p-accent-2);
+  --line: oklch(0.27 0.03 258 / 0.16);
+  --line-strong: var(--p-ink);
+  /* tipografia */
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--serif);font-size:17px;line-height:1.6;
+  color:var(--text);background:var(--surface);
+  -webkit-font-smoothing:antialiased;min-height:100dvh;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{cursor:pointer;font-family:inherit}
+::selection{background:var(--accent);color:var(--surface)}
+.mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+
+/* ---------- cabeçalho ---------- */
+header.site{
+  background:var(--surface);color:var(--text);padding:16px 24px 0;
+  position:relative;overflow:hidden;border-bottom:3px solid var(--p-accent-2);
+}
+.globe-bg{
+  position:absolute;right:-70px;top:50%;transform:translateY(-50%);
+  width:420px;height:420px;pointer-events:none;
+}
+.site-inner{max-width:1240px;margin:0 auto;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:14px}
+.brand .logo-badge{
+  flex:none;
+  width:76px;height:76px;display:flex;align-items:center;justify-content:center;
+}
+.brand .logo-badge img{height:60px;width:auto}
+.brand .logo-badge img.redondo{height:64px}
+.brand .brand-center{flex:1;min-width:200px}
+.brand h1{
+  font-family:var(--mono);font-weight:600;font-size:15px;color:var(--p-navy);
+  text-transform:uppercase;letter-spacing:.12em;
+}
+.brand .inst{font-family:var(--mono);font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.tagline{
+  font-family:var(--serif);font-weight:500;font-size:clamp(24px,3.4vw,38px);color:var(--p-navy);
+  line-height:1.12;margin:18px 0 6px;max-width:26ch;text-wrap:balance;
+}
+.tagline em{font-style:italic;color:var(--accent)}
+.sub{color:var(--text-2);font-size:15px;max-width:72ch;margin-bottom:14px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:0;margin-top:4px}
+nav.tabs button{
+  font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;
+  background:none;border:none;border-bottom:2px solid transparent;
+  padding:12px 18px;color:var(--text-2);transition:color .15s ease-out,border-color .15s ease-out;
+}
+nav.tabs button:hover{color:var(--p-navy)}
+nav.tabs button[aria-selected="true"]{color:var(--p-navy);border-bottom-color:var(--p-accent-2)}
+
+/* ---------- faixa de estatísticas ---------- */
+.stats{border-bottom:1px solid var(--line-strong);background:var(--surface-2)}
+.stats-inner{max-width:1240px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;gap:14px 48px}
+.stat .num{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.stat .lbl{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-2);margin-top:6px}
+.stat .num .accent{color:var(--accent)}
+
+/* ---------- corpo ---------- */
+main{max-width:1240px;margin:0 auto;padding:0 24px 80px}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:0 44px;align-items:start;padding-top:28px}
+.view{display:none}
+.view.active{display:block}
+
+/* ---------- filtros ---------- */
+.filters-toggle{
+  display:none;width:100%;margin-top:20px;
+  font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;
+  background:none;border:1px solid var(--line-strong);padding:12px 16px;text-align:left;
+}
+.filters-toggle .count{color:var(--accent)}
+aside.filters{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;padding-right:6px}
+.search-block{margin-bottom:22px}
+.search-block label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-2);display:block;margin-bottom:6px}
+.search-block input{
+  width:100%;border:none;border-bottom:1px solid var(--line-strong);background:transparent;
+  font-family:var(--serif);font-size:17px;padding:8px 2px;color:var(--text);
+}
+.search-block input::placeholder{color:var(--text-2)}
+.search-block input:focus{outline:none;border-bottom:2px solid var(--accent)}
+.fgroup{border-top:1px solid var(--line);padding:16px 0}
+.fgroup > .fg-title{
+  font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--text-2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+}
+.fg-title .n{color:var(--accent)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{
+  font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;
+  border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--text);
+  padding:5px 10px;transition:background .15s ease-out,color .15s ease-out,border-color .15s ease-out;
+}
+.pill:hover{border-color:var(--accent);color:var(--accent)}
+.pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.year-row{display:flex;gap:10px;align-items:center}
+.year-row select{
+  flex:1;font-family:var(--mono);font-size:12.5px;padding:8px 6px;background:var(--surface);
+  border:1px solid var(--line-strong);color:var(--text);border-radius:0;
+}
+.year-row span{font-family:var(--mono);font-size:11px;color:var(--text-2)}
+details.pick{border-top:1px solid var(--line);padding:0}
+details.pick summary{
+  list-style:none;cursor:pointer;padding:16px 0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-2);
+}
+details.pick summary::-webkit-details-marker{display:none}
+details.pick summary .n{color:var(--accent)}
+details.pick summary::after{content:"+";font-size:14px;color:var(--text)}
+details.pick[open] summary::after{content:"–"}
+details.pick .pick-body{padding:0 0 16px}
+details.pick input.pick-search{
+  width:100%;border:none;border-bottom:1px solid var(--line);background:transparent;
+  font-family:var(--mono);font-size:12px;padding:6px 2px;margin-bottom:8px;color:var(--text);
+}
+details.pick input.pick-search:focus{outline:none;border-bottom-color:var(--accent)}
+.pick-list{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.pick-item{
+  display:flex;gap:8px;align-items:baseline;font-family:var(--mono);font-size:12px;
+  padding:5px 4px;cursor:pointer;border-radius:4px;color:var(--text);
+}
+.pick-item:hover{background:oklch(0.27 0.03 258 / 0.06)}
+.pick-item input{accent-color:var(--accent);margin:0;flex:none;position:relative;top:1px}
+.pick-item .c{margin-left:auto;color:var(--text-2);font-size:11px}
+.check-line{display:flex;gap:8px;align-items:center;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;padding:4px 0}
+.check-line input{accent-color:var(--accent)}
+.filter-actions{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.btn{
+  font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+  border:1px solid var(--line-strong);background:transparent;color:var(--text);padding:11px 16px;
+  transition:background .15s ease-out,color .15s ease-out,border-color .15s ease-out;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.primary:hover{background:oklch(0.38 0.11 256);color:var(--surface)}
+
+/* ---------- resultados ---------- */
+.results-head{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line-strong);padding-bottom:12px;margin-bottom:4px}
+.results-count{font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-2)}
+.results-count strong{color:var(--accent);font-weight:600}
+.sort-row{display:flex;align-items:baseline;gap:8px}
+.sort-row label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-2)}
+.sort-row select{
+  font-family:var(--mono);font-size:12px;padding:7px 8px;background:var(--surface);
+  border:1px solid var(--line-strong);color:var(--text);border-radius:0;
+}
+ul.results{list-style:none}
+li.item{border-bottom:1px solid var(--line);padding:22px 0;display:grid;grid-template-columns:64px 1fr;gap:4px 20px}
+.item .yr{font-family:var(--mono);font-size:13px;color:var(--text-2);padding-top:5px;font-variant-numeric:tabular-nums}
+.item h2{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.25;margin-bottom:6px}
+.item h2 a{color:var(--text)}
+.item h2 a:hover{color:var(--accent);text-decoration:none}
+.item .who{font-size:15.5px;margin-bottom:6px}
+.item .who .role{color:var(--text-2)}
+.item .meta{
+  font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--text-2);display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px;align-items:center;
+}
+.badge{
+  font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+  border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:2px 8px;white-space:nowrap;
+}
+.badge.award{background:var(--award);border-color:var(--award);color:oklch(0.27 0.03 258)}
+.item .keys{font-size:14px;color:var(--text-2);font-style:italic;margin-bottom:10px;max-width:75ch}
+.item .open{
+  font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;
+  display:inline-block;border:1px solid var(--line-strong);padding:8px 14px;color:var(--text);
+  transition:background .15s ease-out,color .15s ease-out,border-color .15s ease-out;
+}
+.item .open:hover{background:var(--accent);border-color:var(--accent);color:var(--surface);text-decoration:none}
+.empty{padding:60px 0;text-align:center;color:var(--text-2)}
+.empty .big{font-family:var(--serif);font-size:24px;color:var(--text);margin-bottom:8px}
+.more-wrap{text-align:center;padding:28px 0 8px}
+
+/* ---------- panorama ---------- */
+.panorama-note{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-2);margin-bottom:22px}
+.panorama-note .accent{color:var(--accent)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:36px 44px}
+.chart-panel{border-top:1px solid var(--line-strong);padding-top:14px}
+.chart-panel.wide{grid-column:1 / -1}
+.chart-panel h3{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-2);margin-bottom:16px;font-weight:500}
+.chart-panel svg{width:100%;height:auto;display:block}
+
+/* ---------- orientadores ---------- */
+#view-orientadores .layout{padding-top:28px}
+.orient-list{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto}
+.orient-item{
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;text-align:left;
+  background:none;border:none;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:12px;padding:10px 4px;color:var(--text);
+  transition:color .15s ease-out;
+}
+.orient-item:hover{color:var(--accent)}
+.orient-item[aria-current="true"]{color:var(--accent);font-weight:600}
+.orient-item .c{color:var(--text-2);font-size:11px;flex:none}
+.orient-head{border-bottom:1px solid var(--line-strong);padding-bottom:16px;margin-bottom:20px}
+.orient-head h2{font-family:var(--serif);font-weight:600;font-size:clamp(24px,3vw,34px);line-height:1.15}
+.orient-head .meta{
+  font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--text-2);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 16px;
+}
+.bio-box{
+  border:1px solid var(--line-strong);padding:18px 20px;margin-bottom:26px;background:var(--surface);
+}
+.bio-box .bio-label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-2);margin-bottom:8px}
+.bio-box p{font-size:15.5px;max-width:72ch}
+.bio-box .bio-pendente{font-style:italic;color:var(--text-2);font-size:14px;margin-top:8px}
+.orient-charts{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px;margin-bottom:26px}
+ol.orient-works{list-style:none}
+ol.orient-works li{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:56px 1fr;gap:4px 16px}
+ol.orient-works .yr{font-family:var(--mono);font-size:12.5px;color:var(--text-2);padding-top:3px}
+ol.orient-works .tt{font-weight:600;font-size:17px;line-height:1.3}
+ol.orient-works .tt a{color:var(--text)}
+ol.orient-works .tt a:hover{color:var(--accent);text-decoration:none}
+ol.orient-works .au{font-size:14.5px;color:var(--text-2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
+.legend span{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;display:inline-block;flex:none}
+
+/* ---------- premiadas ---------- */
+.prem-intro{color:var(--text-2);font-size:15px;max-width:70ch;margin-bottom:24px}
+.prem-year{font-family:var(--serif);font-weight:600;font-size:24px;margin:26px 0 4px;border-bottom:1px solid var(--line-strong);padding-bottom:8px}
+ul.prem-list{list-style:none}
+li.prem-item{border-bottom:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:110px 1fr;gap:4px 20px}
+.prem-item .lugar{
+  font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+  background:var(--award);color:oklch(0.27 0.03 258);padding:6px 10px;text-align:center;
+  align-self:start;font-weight:600;
+}
+.prem-item h3{font-family:var(--serif);font-weight:600;font-size:19px;line-height:1.3;margin-bottom:4px}
+.prem-item h3 a{color:var(--text)}
+.prem-item h3 a:hover{color:var(--accent);text-decoration:none}
+.prem-item .who{font-size:15px;margin-bottom:4px}
+.prem-item .who .role{color:var(--text-2)}
+.prem-item .meta{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2)}
+
+/* ---------- rodapé ---------- */
+footer{border-top:1px solid var(--line-strong);margin-top:20px}
+.footer-inner{max-width:1240px;margin:0 auto;padding:26px 24px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:center}
+footer p{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-2)}
+
+/* ---------- responsivo ---------- */
+@media (max-width:900px){
+  .globe-bg{width:230px;height:230px;right:-90px}
+  .brand{gap:10px}
+  .brand .logo-badge{width:54px;height:54px}
+  .brand .logo-badge img{height:42px}
+  .brand .logo-badge img.redondo{height:46px}
+  .brand .brand-center{min-width:0}
+  .brand h1{font-size:12.5px}
+  .brand .inst{font-size:10.5px}
+  .layout{grid-template-columns:1fr}
+  .filters-toggle{display:flex;justify-content:space-between;align-items:center}
+  aside.filters{
+    display:none;position:static;max-height:none;margin-top:16px;
+    border:1px solid var(--line-strong);padding:18px;margin-bottom:8px;background:var(--surface);
+  }
+  aside.filters.open{display:block}
+  .charts,.orient-charts{grid-template-columns:1fr}
+  .orient-list{position:static;max-height:none}
+  li.item{grid-template-columns:1fr}
+  li.prem-item{grid-template-columns:1fr}
+  .prem-item .lugar{justify-self:start}
+  .item .yr{padding-top:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="site">
+  <svg class="globe-bg" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="oklch(0.30 0.085 258 / 0.13)" stroke-width="1.5">
+      <circle cx="200" cy="200" r="170"/>
+      <ellipse cx="200" cy="200" rx="170" ry="66"/>
+      <ellipse cx="200" cy="200" rx="170" ry="126"/>
+      <ellipse cx="200" cy="200" rx="66" ry="170"/>
+      <ellipse cx="200" cy="200" rx="126" ry="170"/>
+      <line x1="200" y1="30" x2="200" y2="370"/>
+      <line x1="30" y1="200" x2="370" y2="200"/>
+    </g>
+    <path d="M 96 296 A 170 170 0 0 0 96 104" fill="none" stroke="oklch(0.72 0.15 85 / 0.55)" stroke-width="10"/>
+  </svg>
+  <div class="site-inner">
+    <div class="brand">
+      <span class="logo-badge"><img src="./assets/brasao_uesc.png" alt="Brasão da Universidade Estadual de Santa Cruz"></span>
+      <span class="logo-badge"><img class="redondo" src="./assets/logo_colegiado.png" alt="Logotipo do Colegiado de Ciências Econômicas da UESC"></span>
+      <div class="brand-center">
+        <h1>Repositório de Monografias</h1>
+        <p class="inst">Colegiado de Ciências Econômicas · UESC</p>
+      </div>
+    </div>
+    <p class="tagline">Duas décadas de pesquisa em <em>economia</em>, reunidas em um só acervo.</p>
+    <p class="sub">Monografias de conclusão do curso de Ciências Econômicas da UESC (2004–2024). Consulte por autor, orientador, área do conhecimento, abrangência espacial, ano de defesa ou palavras-chave — e acesse o texto completo de cada trabalho.</p>
+    <nav class="tabs" role="tablist" aria-label="Seções do painel">
+      <button role="tab" aria-selected="true" id="tab-catalogo" data-view="catalogo">Catálogo</button>
+      <button role="tab" aria-selected="false" id="tab-orientadores" data-view="orientadores">Orientadores</button>
+      <button role="tab" aria-selected="false" id="tab-premiadas" data-view="premiadas">Premiadas</button>
+      <button role="tab" aria-selected="false" id="tab-panorama" data-view="panorama">Panorama da produção</button>
+    </nav>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stats-inner">
+    <div class="stat"><div class="num" id="st-total">–</div><div class="lbl">Monografias no acervo</div></div>
+    <div class="stat"><div class="num" id="st-filtradas"><span class="accent">–</span></div><div class="lbl">Resultados da consulta</div></div>
+    <div class="stat"><div class="num" id="st-periodo">–</div><div class="lbl">Período das defesas</div></div>
+    <div class="stat"><div class="num" id="st-orientadores">–</div><div class="lbl">Orientadores</div></div>
+    <div class="stat"><div class="num" id="st-premiadas">–</div><div class="lbl">Monografias premiadas</div></div>
+  </div>
+</div>
+
+<main>
+  <!-- ============ CATÁLOGO ============ -->
+  <section class="view active" id="view-catalogo" aria-label="Catálogo de monografias">
+    <button class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">
+      <span>Filtros e consulta</span><span class="count" id="filters-toggle-count"></span>
+    </button>
+
+    <div class="layout">
+      <aside class="filters" id="filters" aria-label="Filtros de consulta">
+        <div class="search-block">
+          <label for="q">Busca textual</label>
+          <input type="search" id="q" placeholder="Título, autor, palavra-chave…" autocomplete="off">
+        </div>
+
+        <div class="fgroup">
+          <div class="fg-title"><span>Ano de defesa</span></div>
+          <div class="year-row">
+            <select id="ano-de" aria-label="Ano inicial"></select>
+            <span>até</span>
+            <select id="ano-ate" aria-label="Ano final"></select>
+          </div>
+        </div>
+
+        <div class="fgroup">
+          <div class="fg-title"><span>Abrangência espacial</span></div>
+          <div class="pills" id="f-abrangencia"></div>
+        </div>
+
+        <div class="fgroup">
+          <div class="fg-title"><span>Sexo do autor</span></div>
+          <div class="pills" id="f-sexo"></div>
+        </div>
+
+        <div class="fgroup">
+          <label class="check-line"><input type="checkbox" id="f-premiadas"> Somente monografias premiadas</label>
+        </div>
+
+        <details class="pick" id="pick-area">
+          <summary><span>Área do conhecimento</span><span class="n" id="n-area"></span></summary>
+          <div class="pick-body">
+            <input class="pick-search" type="search" placeholder="Filtrar áreas…" aria-label="Filtrar lista de áreas">
+            <div class="pick-list" id="f-area"></div>
+          </div>
+        </details>
+
+        <details class="pick" id="pick-orientador">
+          <summary><span>Orientador(a)</span><span class="n" id="n-orientador"></span></summary>
+          <div class="pick-body">
+            <input class="pick-search" type="search" placeholder="Filtrar orientadores…" aria-label="Filtrar lista de orientadores">
+            <div class="pick-list" id="f-orientador"></div>
+          </div>
+        </details>
+
+        <div class="filter-actions">
+          <button class="btn" id="btn-limpar">Limpar filtros</button>
+          <button class="btn primary" id="btn-csv">Exportar resultados (CSV)</button>
+        </div>
+      </aside>
+
+      <div>
+        <div class="results-head">
+          <p class="results-count" id="results-count"></p>
+          <div class="sort-row">
+            <label for="sort">Ordenar</label>
+            <select id="sort">
+              <option value="ano-desc">Ano ↓ (recente primeiro)</option>
+              <option value="ano-asc">Ano ↑ (antigo primeiro)</option>
+              <option value="autor">Autor (A–Z)</option>
+              <option value="titulo">Título (A–Z)</option>
+            </select>
+          </div>
+        </div>
+        <ul class="results" id="results"></ul>
+        <div class="more-wrap"><button class="btn" id="btn-more" hidden>Mostrar mais resultados</button></div>
+        <div class="empty" id="empty" hidden>
+          <p class="big">Nenhuma monografia encontrada.</p>
+          <p>Ajuste os termos da busca ou limpe os filtros para ampliar a consulta.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ORIENTADORES ============ -->
+  <section class="view" id="view-orientadores" aria-label="Orientadores">
+    <div class="layout">
+      <aside class="orient-list-wrap">
+        <div class="search-block">
+          <label for="q-orient">Buscar orientador(a)</label>
+          <input type="search" id="q-orient" placeholder="Nome do orientador…" autocomplete="off">
+        </div>
+        <div class="orient-list" id="orient-list" role="listbox" aria-label="Lista de orientadores"></div>
+      </aside>
+      <div id="orient-detail"></div>
+    </div>
+  </section>
+
+  <!-- ============ PREMIADAS ============ -->
+  <section class="view" id="view-premiadas" aria-label="Monografias premiadas">
+    <div style="padding-top:28px">
+      <p class="prem-intro">Monografias premiadas em avaliações do curso e em eventos científicos, com a classificação obtida. Clique no título para acessar o texto completo.</p>
+      <div id="prem-container"></div>
+    </div>
+  </section>
+
+  <!-- ============ PANORAMA ============ -->
+  <section class="view" id="view-panorama" aria-label="Panorama da produção">
+    <div style="padding-top:28px">
+      <p class="panorama-note">Os gráficos abaixo refletem <span class="accent">os filtros atualmente ativos</span> no catálogo. Limpe os filtros para ver o acervo completo.</p>
+      <div class="charts">
+        <div class="chart-panel wide"><h3>Defesas por ano</h3><div id="ch-anos"></div></div>
+        <div class="chart-panel"><h3>Áreas do conhecimento mais frequentes</h3><div id="ch-areas"></div></div>
+        <div class="chart-panel"><h3>Abrangência espacial dos estudos</h3><div id="ch-abrangencia"></div></div>
+        <div class="chart-panel"><h3>Autoria por sexo</h3><div id="ch-sexo"></div></div>
+        <div class="chart-panel"><h3>Orientadores com mais monografias</h3><div id="ch-orientadores"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <p>Colegiado de Ciências Econômicas · UESC · Ilhéus — Bahia</p>
+    <p id="footer-count"></p>
+  </div>
+</footer>
+
+<script src="./data.js"></script>
+<script src="./data-bios.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PAGE = 24;
+
+const ANOS = [...new Set(DADOS.map(d=>d.y))].sort((a,b)=>a-b);
+const ABRANGENCIAS = [...new Set(DADOS.map(d=>d.ab))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+const SEXOS = ["Feminino","Masculino"];
+const contagem = (arr,campo) => arr.reduce((m,d)=>(m[d[campo]]=(m[d[campo]]||0)+1,m),{});
+const AREAS = Object.entries(contagem(DADOS,"ar")).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"pt-BR"));
+const ORIENT = Object.entries(contagem(DADOS,"o")).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"pt-BR"));
+
+const state = {
+  q:"", anoDe:ANOS[0], anoAte:ANOS[ANOS.length-1],
+  abrangencias:new Set(), sexos:new Set(),
+  areas:new Set(), orientadores:new Set(),
+  premiadas:false, sort:"ano-desc", page:1
+};
+
+/* ---------- filtros do catálogo ---------- */
+function pills(container, values, set){
+  container.innerHTML = values.map(v=>
+    `<button class="pill" aria-pressed="false" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+  container.addEventListener("click", e=>{
+    const b = e.target.closest(".pill"); if(!b) return;
+    const v = b.dataset.v;
+    if(set.has(v)){ set.delete(v); b.setAttribute("aria-pressed","false"); }
+    else{ set.add(v); b.setAttribute("aria-pressed","true"); }
+    state.page = 1; atualizar();
+  });
+}
+pills($("#f-abrangencia"), ABRANGENCIAS, state.abrangencias);
+pills($("#f-sexo"), SEXOS, state.sexos);
+
+function pickList(container, entries, set, counter){
+  const render = filter=>{
+    const f = norm(filter);
+    container.innerHTML = entries
+      .filter(([nome])=>!f || norm(nome).includes(f))
+      .map(([nome,n])=>`<label class="pick-item"><input type="checkbox" value="${esc(nome)}" ${set.has(nome)?"checked":""}> <span>${esc(nome)}</span><span class="c">${n}</span></label>`)
+      .join("") || `<p class="mono" style="font-size:11px;color:var(--text-2);padding:6px 2px">Nada encontrado</p>`;
+  };
+  render("");
+  container.addEventListener("change", e=>{
+    const cb = e.target.closest("input[type=checkbox]"); if(!cb) return;
+    cb.checked ? set.add(cb.value) : set.delete(cb.value);
+    counter.textContent = set.size ? set.size+" selec." : "";
+    state.page = 1; atualizar();
+  });
+  const search = container.closest(".pick-body").querySelector(".pick-search");
+  search.addEventListener("input", ()=>render(search.value));
+}
+pickList($("#f-area"), AREAS, state.areas, $("#n-area"));
+pickList($("#f-orientador"), ORIENT, state.orientadores, $("#n-orientador"));
+
+const selDe = $("#ano-de"), selAte = $("#ano-ate");
+selDe.innerHTML = ANOS.map(a=>`<option value="${a}">${a}</option>`).join("");
+selAte.innerHTML = selDe.innerHTML;
+selDe.value = state.anoDe; selAte.value = state.anoAte;
+selDe.addEventListener("change", ()=>{ state.anoDe = +selDe.value; if(state.anoDe>state.anoAte){state.anoAte=state.anoDe; selAte.value=state.anoAte;} state.page=1; atualizar(); });
+selAte.addEventListener("change", ()=>{ state.anoAte = +selAte.value; if(state.anoAte<state.anoDe){state.anoDe=state.anoAte; selDe.value=state.anoDe;} state.page=1; atualizar(); });
+
+let debounce;
+$("#q").addEventListener("input", e=>{
+  clearTimeout(debounce);
+  debounce = setTimeout(()=>{ state.q = e.target.value.trim(); state.page=1; atualizar(); }, 180);
+});
+$("#f-premiadas").addEventListener("change", e=>{ state.premiadas = e.target.checked; state.page=1; atualizar(); });
+$("#sort").addEventListener("change", e=>{ state.sort = e.target.value; state.page=1; atualizar(); });
+
+$("#btn-limpar").addEventListener("click", ()=>{
+  state.q=""; $("#q").value="";
+  state.anoDe=ANOS[0]; state.anoAte=ANOS[ANOS.length-1];
+  selDe.value=state.anoDe; selAte.value=state.anoAte;
+  state.abrangencias.clear(); state.sexos.clear(); state.areas.clear(); state.orientadores.clear();
+  document.querySelectorAll(".pill[aria-pressed=true]").forEach(p=>p.setAttribute("aria-pressed","false"));
+  document.querySelectorAll(".pick-list input:checked").forEach(c=>c.checked=false);
+  $("#n-area").textContent=""; $("#n-orientador").textContent="";
+  state.premiadas=false; $("#f-premiadas").checked=false;
+  state.page=1; atualizar();
+});
+
+/* ---------- filtragem e ordenação ---------- */
+function filtrar(){
+  const q = norm(state.q);
+  return DADOS.filter(d=>{
+    if(d.y < state.anoDe || d.y > state.anoAte) return false;
+    if(state.abrangencias.size && !state.abrangencias.has(d.ab)) return false;
+    if(state.sexos.size && !state.sexos.has(d.s)) return false;
+    if(state.areas.size && !state.areas.has(d.ar)) return false;
+    if(state.orientadores.size && !state.orientadores.has(d.o)) return false;
+    if(state.premiadas && !d.p) return false;
+    if(q){
+      const alvo = norm(d.t+" "+d.a+" "+d.o+" "+d.k+" "+d.ar);
+      if(!q.split(/\s+/).every(t=>alvo.includes(t))) return false;
+    }
+    return true;
+  });
+}
+function ordenar(arr){
+  const c = [...arr];
+  if(state.sort==="ano-desc") c.sort((a,b)=>b.y-a.y||a.a.localeCompare(b.a,"pt-BR"));
+  if(state.sort==="ano-asc")  c.sort((a,b)=>a.y-b.y||a.a.localeCompare(b.a,"pt-BR"));
+  if(state.sort==="autor")    c.sort((a,b)=>a.a.localeCompare(b.a,"pt-BR"));
+  if(state.sort==="titulo")   c.sort((a,b)=>a.t.localeCompare(b.t,"pt-BR"));
+  return c;
+}
+
+/* ---------- catálogo: renderização ---------- */
+function badgePrem(d){
+  return d.p ? `<span class="badge award">Premiada${d.c?` · ${d.c}º lugar`:""}</span>` : "";
+}
+function renderResultados(filtrados){
+  const lista = ordenar(filtrados);
+  const visiveis = lista.slice(0, state.page*PAGE);
+  $("#results-count").innerHTML = `<strong>${filtrados.length}</strong> ${filtrados.length===1?"monografia encontrada":"monografias encontradas"}`;
+  $("#results").innerHTML = visiveis.map(d=>{
+    const keys = d.k && d.k!=="nan" ? `<p class="keys">${esc(d.k)}</p>` : "";
+    return `<li class="item">
+      <span class="yr">${d.y}</span>
+      <div>
+        <h2><a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.t)}</a></h2>
+        <p class="who">${esc(d.a)} <span class="role">· orientação de ${esc(d.o)}</span></p>
+        <p class="meta"><span>${esc(d.ar)}</span><span>${esc(d.ab)}</span><span>${d.s==="Feminino"?"Autora":"Autor"}</span>${badgePrem(d)}</p>
+        ${keys}
+        <a class="open" href="${esc(d.u)}" target="_blank" rel="noopener">Acessar monografia ↗</a>
+      </div>
+    </li>`;
+  }).join("");
+  $("#btn-more").hidden = visiveis.length >= lista.length;
+  $("#empty").hidden = filtrados.length > 0;
+}
+$("#btn-more").addEventListener("click", ()=>{ state.page++; atualizar(false); });
+
+/* ---------- gráficos (SVG) ---------- */
+const INK="var(--p-ink)", ACC="var(--p-accent)", MUT="var(--p-muted)", YEL="var(--p-accent-2)";
+const DONUT_CORES = [ACC, INK, YEL, "oklch(0.62 0.09 256)", "oklch(0.55 0.02 258)", "oklch(0.78 0.06 240)",
+                     "oklch(0.38 0.10 256)", "oklch(0.84 0.10 90)", "oklch(0.70 0.04 258)", "oklch(0.55 0.13 270)", "oklch(0.85 0.03 240)"];
+
+function svgBarrasAnos(dados, largura){
+  const porAno = {};
+  ANOS.forEach(a=>porAno[a]=0);
+  dados.forEach(d=>porAno[d.y]=(porAno[d.y]||0)+1);
+  const anos = Object.keys(porAno).map(Number);
+  const max = Math.max(1,...Object.values(porAno));
+  const W=largura||920, H=260, base=H-34, topo=18, bw=(W-40)/anos.length;
+  let bars="";
+  anos.forEach((a,i)=>{
+    const n = porAno[a]||0;
+    const h = n? Math.max(3,(n/max)*(base-topo)) : 0;
+    const x = 20+i*bw, y = base-h;
+    bars += `<rect x="${(x+3).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw-6).toFixed(1)}" height="${h.toFixed(1)}" fill="${i%2?INK:ACC}"><title>${a}: ${n} defesas</title></rect>`;
+    bars += `<text x="${(x+bw/2).toFixed(1)}" y="${base+16}" text-anchor="middle" font-size="11" fill="${MUT}" font-family="var(--mono)">${String(a).slice(2)}</text>`;
+    if(n) bars += `<text x="${(x+bw/2).toFixed(1)}" y="${(y-6).toFixed(1)}" text-anchor="middle" font-size="11" fill="${INK}" font-family="var(--mono)">${n}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de defesas por ano">
+    <line x1="20" y1="${base}" x2="${W-20}" y2="${base}" stroke="${INK}" stroke-width="1"/>${bars}</svg>`;
+}
+
+function svgBarrasH(pares, rotulo, maxItens){
+  const itens = pares.slice(0, maxItens||12);
+  if(!itens.length) return `<p class="mono" style="font-size:12px;color:${MUT}">Sem dados.</p>`;
+  const max = Math.max(...itens.map(i=>i[1]));
+  const lh = 34, W=640, H=itens.length*lh+8, LBL=248;
+  let rows="";
+  itens.forEach(([nome,n],i)=>{
+    const y=i*lh+4;
+    const w=Math.max(2,(n/max)*(W-LBL-70));
+    const curto = nome.length>34 ? nome.slice(0,33)+"…" : nome;
+    rows += `<text x="${LBL-10}" y="${y+18}" text-anchor="end" font-size="11.5" fill="${INK}" font-family="var(--mono)">${esc(curto.toUpperCase())}<title>${esc(nome)}</title></text>`;
+    rows += `<rect x="${LBL}" y="${y+5}" width="${w.toFixed(1)}" height="18" fill="${i===0?ACC:INK}"><title>${esc(nome)}: ${n}</title></rect>`;
+    rows += `<text x="${LBL+w+8}" y="${y+19}" font-size="11.5" fill="${MUT}" font-family="var(--mono)">${n}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}">${rows}</svg>`;
+}
+
+function svgDonut(pares, rotulo){
+  const itens = pares.filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]);
+  const total = itens.reduce((s,i)=>s+i[1],0);
+  if(!total) return `<p class="mono" style="font-size:12px;color:${MUT}">Sem dados.</p>`;
+  const R=70, C=2*Math.PI*R, cx=110, cy=110;
+  function desloc(arr, idx){ let s=0; for(let j=0;j<idx;j++) s+=arr[j][1]/total*C; return s; }
+  let segs="";
+  itens.forEach(([nome,n],i)=>{
+    const frac = n/total, len = frac*C;
+    segs += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${DONUT_CORES[i%DONUT_CORES.length]}"
+      stroke-width="34" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}"
+      stroke-dashoffset="${(-desloc(itens,i)).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(nome)}: ${n}</title></circle>`;
+  });
+  const legenda = itens.map(([nome,n],i)=>
+    `<span><i style="background:${DONUT_CORES[i%DONUT_CORES.length]}"></i>${esc(nome)} (${n})</span>`).join("");
+  return `<svg viewBox="0 0 220 220" role="img" aria-label="${esc(rotulo)}" style="max-width:230px;margin:0 auto">
+      ${segs}
+      <text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="30" font-weight="600" fill="${INK}" font-family="var(--serif)">${total}</text>
+      <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="9.5" fill="${MUT}" font-family="var(--mono)">TRABALHOS</text>
+    </svg><div class="legend">${legenda}</div>`;
+}
+
+function svgSexo(dados){
+  const f = dados.filter(d=>d.s==="Feminino").length;
+  const m = dados.filter(d=>d.s==="Masculino").length;
+  const tot = f+m || 1;
+  const W=560, H=120, bw=(W-40);
+  const wf = bw*f/tot, wm = bw*m/tot;
+  const pf = Math.round(f/tot*100), pm = 100-pf;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Autoria por sexo">
+    <rect x="20" y="30" width="${wf.toFixed(1)}" height="34" fill="${ACC}"><title>Feminino: ${f}</title></rect>
+    <rect x="${20+wf}" y="30" width="${wm.toFixed(1)}" height="34" fill="${INK}"><title>Masculino: ${m}</title></rect>
+    <text x="20" y="20" font-size="12" fill="${ACC}" font-family="var(--mono)">FEMININO · ${f} (${pf}%)</text>
+    <text x="${W-20}" y="20" text-anchor="end" font-size="12" fill="${INK}" font-family="var(--mono)">MASCULINO · ${m} (${pm}%)</text>
+    <line x1="20" y1="64" x2="${W-20}" y2="64" stroke="var(--line)"/></svg>`;
+}
+
+/* ---------- orientadores ---------- */
+let orientSel = null;
+
+function renderOrientLista(filtro){
+  const f = norm(filtro||"");
+  const itens = ORIENT.filter(([nome])=>!f || norm(nome).includes(f));
+  $("#orient-list").innerHTML = itens.map(([nome,n])=>
+    `<button class="orient-item" role="option" aria-current="${nome===orientSel}" data-nome="${esc(nome)}">
+       <span>${esc(nome)}</span><span class="c">${n}</span></button>`).join("")
+    || `<p class="mono" style="font-size:11px;color:var(--text-2);padding:10px 4px">Nada encontrado</p>`;
+}
+$("#orient-list").addEventListener("click", e=>{
+  const b = e.target.closest(".orient-item"); if(!b) return;
+  orientSel = b.dataset.nome;
+  renderOrientLista($("#q-orient").value);
+  renderOrientDetalhe();
+});
+let debOrient;
+$("#q-orient").addEventListener("input", e=>{
+  clearTimeout(debOrient);
+  debOrient = setTimeout(()=>renderOrientLista(e.target.value), 150);
+});
+
+function renderOrientDetalhe(){
+  const trabalhos = DADOS.filter(d=>d.o===orientSel).sort((a,b)=>b.y-a.y);
+  if(!trabalhos.length){ $("#orient-detail").innerHTML=""; return; }
+  const anos = trabalhos.map(d=>d.y);
+  const areasTop = Object.entries(contagem(trabalhos,"ar")).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const premiadas = trabalhos.filter(d=>d.p).length;
+
+  const bioOficial = (typeof BIOS!=="undefined" && BIOS[orientSel]) ? BIOS[orientSel] : null;
+  const bioTxt = bioOficial || (`Docente vinculado(a) ao curso de Ciências Econômicas da UESC, com ${trabalhos.length} ` +
+    `${trabalhos.length===1?"monografia orientada":"monografias orientadas"} entre ${Math.min(...anos)} e ${Math.max(...anos)}, ` +
+    `nas áreas de ${areasTop.map(a=>a[0]).join(", ")}.`);
+
+  $("#orient-detail").innerHTML = `
+    <div class="orient-head">
+      <h2>${esc(orientSel)}</h2>
+      <p class="meta">
+        <span>${trabalhos.length} ${trabalhos.length===1?"orientação":"orientações"}</span>
+        <span>${Math.min(...anos)}–${Math.max(...anos)}</span>
+        <span>${Object.keys(contagem(trabalhos,"ar")).length} áreas</span>
+        ${premiadas?`<span style="color:${ACC}">${premiadas} premiada${premiadas>1?"s":""}</span>`:""}
+      </p>
+    </div>
+    <div class="bio-box">
+      <p class="bio-label">Minibio</p>
+      <p>${bioTxt}</p>
+      ${bioOficial ? "" : `<p class="bio-pendente">Minibio institucional ainda não cadastrada — resumo gerado a partir do acervo.</p>`}
+    </div>
+    <div class="orient-charts">
+      <div class="chart-panel"><h3>Orientações por ano</h3>${svgBarrasAnos(trabalhos, 560)}</div>
+      <div class="chart-panel"><h3>Por abrangência espacial</h3>${svgDonut(Object.entries(contagem(trabalhos,"ab")), "Abrangência dos trabalhos orientados")}</div>
+      <div class="chart-panel wide" style="grid-column:1/-1"><h3>Por área do conhecimento</h3>${svgBarrasH(Object.entries(contagem(trabalhos,"ar")).sort((a,b)=>b[1]-a[1]), "Áreas dos trabalhos orientados", 10)}</div>
+    </div>
+    <p class="fg-title mono" style="font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px">Monografias orientadas</p>
+    <ol class="orient-works">
+      ${trabalhos.map(d=>`<li>
+        <span class="yr">${d.y}</span>
+        <div>
+          <p class="tt"><a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.t)}</a></p>
+          <p class="au">${esc(d.a)} · ${esc(d.ar)} ${d.p?`· <span class="badge award">Premiada${d.c?` ${d.c}º`:""}</span>`:""}</p>
+        </div>
+      </li>`).join("")}
+    </ol>`;
+}
+
+/* ---------- premiadas ---------- */
+function renderPremiadas(){
+  const lista = DADOS.filter(d=>d.p).sort((a,b)=>b.y-a.y || (a.c||9)-(b.c||9));
+  const porAno = {};
+  lista.forEach(d=>{ (porAno[d.y]=porAno[d.y]||[]).push(d); });
+  $("#prem-container").innerHTML = Object.keys(porAno).sort((a,b)=>b-a).map(ano=>`
+    <p class="prem-year">${ano}</p>
+    <ul class="prem-list">
+      ${porAno[ano].map(d=>`<li class="prem-item">
+        <span class="lugar">${d.c? d.c+"º lugar" : "Premiada"}</span>
+        <div>
+          <h3><a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.t)}</a></h3>
+          <p class="who">${esc(d.a)} <span class="role">· orientação de ${esc(d.o)}</span></p>
+          <p class="meta">${esc(d.ar)} · ${esc(d.ab)}</p>
+        </div>
+      </li>`).join("")}
+    </ul>`).join("");
+}
+
+/* ---------- panorama ---------- */
+function renderGraficos(filtrados){
+  $("#ch-anos").innerHTML = svgBarrasAnos(filtrados, 920);
+  $("#ch-areas").innerHTML = svgBarrasH(Object.entries(contagem(filtrados,"ar")).sort((a,b)=>b[1]-a[1]), "Áreas mais frequentes", 12);
+  $("#ch-abrangencia").innerHTML = svgBarrasH(Object.entries(contagem(filtrados,"ab")).sort((a,b)=>b[1]-a[1]), "Abrangência espacial", 12);
+  $("#ch-sexo").innerHTML = svgSexo(filtrados);
+  $("#ch-orientadores").innerHTML = svgBarrasH(Object.entries(contagem(filtrados,"o")).sort((a,b)=>b[1]-a[1]), "Orientadores com mais monografias", 10);
+}
+
+/* ---------- exportação CSV ---------- */
+$("#btn-csv").addEventListener("click", ()=>{
+  const linhas = [["Titulo","Autor","Orientador","Ano","Area","Abrangencia","Sexo","Palavras-chave","Premiada","Link"]];
+  ordenar(filtrar()).forEach(d=>linhas.push([d.t,d.a,d.o,d.y,d.ar,d.ab,d.s,d.k,d.p?"Sim":"Não",d.u]));
+  const csv = linhas.map(l=>l.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  const blob = new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "monografias_uesc_filtradas.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ---------- abas ---------- */
+let graficosProntos = false;
+function trocarAba(view){
+  document.querySelectorAll("nav.tabs button").forEach(b=>
+    b.setAttribute("aria-selected", b.dataset.view===view ? "true" : "false"));
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("#view-"+view).classList.add("active");
+  if(view==="panorama") renderGraficos(filtrar());
+  window.scrollTo({top:0, behavior:"instant"});
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>
+  b.addEventListener("click", ()=>trocarAba(b.dataset.view)));
+
+/* ---------- filtros no mobile ---------- */
+$("#filters-toggle").addEventListener("click", ()=>{
+  const aberto = $("#filters").classList.toggle("open");
+  $("#filters-toggle").setAttribute("aria-expanded", aberto);
+});
+
+/* ---------- ciclo principal ---------- */
+function atualizar(){
+  const filtrados = filtrar();
+  renderResultados(filtrados);
+  $("#st-filtradas").innerHTML = `<span class="accent">${filtrados.length}</span>`;
+  const nFiltros = state.abrangencias.size+state.sexos.size+state.areas.size+state.orientadores.size+(state.premiadas?1:0)+(state.q?1:0);
+  $("#filters-toggle-count").textContent = nFiltros ? nFiltros+" ativo(s)" : "";
+  if($("#view-panorama").classList.contains("active")) renderGraficos(filtrados);
+}
+
+/* ---------- estatísticas fixas e inicialização ---------- */
+$("#st-total").textContent = DADOS.length;
+$("#st-periodo").textContent = `${ANOS[0]}–${ANOS[ANOS.length-1]}`;
+$("#st-orientadores").textContent = ORIENT.length;
+$("#st-premiadas").textContent = DADOS.filter(d=>d.p).length;
+$("#footer-count").textContent = `Acervo com ${DADOS.length} monografias · atualizado em nov/2026`;
+
+orientSel = ORIENT[0][0];
+renderOrientLista("");
+renderOrientDetalhe();
+renderPremiadas();
+atualizar();
+})();
+</script>
+</body>
+</html>
