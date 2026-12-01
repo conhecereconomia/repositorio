@@ -453,11 +453,21 @@ footer p{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-
     <div style="padding-top:28px">
       <p class="panorama-note">Os gráficos abaixo refletem <span class="accent">os filtros atualmente ativos</span> no catálogo. Limpe os filtros para ver o acervo completo.</p>
       <div class="charts">
+        <div class="chart-panel wide"><h3>O acervo em plenário — cada assento é uma monografia</h3>
+          <div class="pills" id="hem-dim" style="margin-bottom:16px">
+            <button class="pill" aria-pressed="true" data-dim="sexo">Por sexo da autoria</button>
+            <button class="pill" aria-pressed="false" data-dim="abrangencia">Por abrangência</button>
+          </div>
+          <div id="ch-hemiciclo"></div>
+        </div>
+        <div class="chart-panel wide"><h3>Marés temáticas — a evolução das áreas ao longo do tempo</h3><div id="ch-stream"></div></div>
         <div class="chart-panel wide"><h3>Defesas por ano</h3><div id="ch-anos"></div></div>
         <div class="chart-panel"><h3>Áreas do conhecimento mais frequentes</h3><div id="ch-areas"></div></div>
+        <div class="chart-panel"><h3>Mapa das áreas (treemap)</h3><div id="ch-treemap"></div></div>
         <div class="chart-panel"><h3>Abrangência espacial dos estudos</h3><div id="ch-abrangencia"></div></div>
         <div class="chart-panel"><h3>Autoria por sexo</h3><div id="ch-sexo"></div></div>
         <div class="chart-panel"><h3>Orientadores com mais monografias</h3><div id="ch-orientadores"></div></div>
+        <div class="chart-panel"><h3>Linha do tempo das orientações (10 mais)</h3><div id="ch-timeline"></div></div>
       </div>
     </div>
   </section>
@@ -690,6 +700,171 @@ function svgSexo(dados){
     <line x1="20" y1="64" x2="${W-20}" y2="64" stroke="var(--line)"/></svg>`;
 }
 
+/* suavização Catmull-Rom → Bézier */
+function smoothPath(pts){
+  if(pts.length<3) return "M"+pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" L");
+  let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+    const c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
+    const c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
+    d+=`C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/* hemiciclo ("gráfico de parlamento") */
+function svgHemiciclo(dados, dim){
+  const N = dados.length;
+  if(!N) return `<p class="mono" style="font-size:12px;color:${MUT}">Sem dados para os filtros ativos.</p>`;
+  const cat = d => dim==="sexo" ? d.s : d.ab;
+  const cont = {};
+  dados.forEach(d=>cont[cat(d)]=(cont[cat(d)]||0)+1);
+  const ordem = Object.entries(cont).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+  const cores = {};
+  ordem.forEach((c,i)=>cores[c] = dim==="sexo" ? (c==="Feminino"?ACC:INK) : DONUT_CORES[i%DONUT_CORES.length]);
+  const itens = [...dados].sort((a,b)=>ordem.indexOf(cat(a))-ordem.indexOf(cat(b)) || cat(a).localeCompare(cat(b),"pt-BR"));
+
+  const W=920, H=500, cx=W/2, cy=H-16, rMin=150, rMax=445;
+  const linhas = Math.max(4, Math.min(10, Math.round(Math.sqrt(N)/3.1)));
+  const dr = linhas>1 ? (rMax-rMin)/(linhas-1) : 0;
+  const raios = Array.from({length:linhas},(_,i)=>rMin+i*dr);
+  const somaR = raios.reduce((s,r)=>s+r,0);
+  const assentos = raios.map(r=>Math.round(N*r/somaR));
+  let diff = N - assentos.reduce((s,a)=>s+a,0);
+  for(let i=linhas-1; diff!==0 && i>=0; i--){ assentos[i]+=diff>0?1:-1; diff+= diff>0?-1:1; if(i===0&&diff!==0)i=linhas-1; }
+  const raioPonto = Math.max(3, Math.min(7.5, (dr/2)-3, (Math.PI*raios[0]/assentos[0]/2)-1.5));
+
+  let idx=0, pontos="";
+  for(let i=linhas-1;i>=0;i--){           // preenche da linha externa para a interna
+    const r=raios[i], n=assentos[i];
+    for(let j=0;j<n && idx<N;j++,idx++){
+      const a = Math.PI*(1-(j+0.5)/n);
+      const x=(cx+r*Math.cos(a)).toFixed(1), y=(cy-r*Math.sin(a)).toFixed(1);
+      const c = cat(itens[idx]);
+      pontos+=`<circle cx="${x}" cy="${y}" r="${raioPonto.toFixed(1)}" fill="${cores[c]}"><title>${esc(c)} — ${esc(itens[idx].t)} (${itens[idx].y})</title></circle>`;
+    }
+  }
+  const legenda = ordem.map(c=>`<span><i style="background:${cores[c]}"></i>${esc(c)} (${cont[c]})</span>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hemiciclo do acervo">${pontos}</svg><div class="legend">${legenda}</div>`;
+}
+
+/* streamgraph de áreas ao longo do tempo */
+function svgStream(dados){
+  if(!dados.length) return `<p class="mono" style="font-size:12px;color:${MUT}">Sem dados para os filtros ativos.</p>`;
+  const TOP=5;
+  const top = Object.entries(contagem(dados,"ar")).sort((a,b)=>b[1]-a[1]).slice(0,TOP).map(e=>e[0]);
+  const camadas = [...top, "Demais áreas"];
+  const M = camadas.map(()=>ANOS.map(()=>0));
+  dados.forEach(d=>{
+    const i = top.includes(d.ar) ? top.indexOf(d.ar) : TOP;
+    M[i][ANOS.indexOf(d.y)]++;
+  });
+  const somas = ANOS.map((_,j)=>M.reduce((s,row)=>s+row[j],0));
+  const maxS = Math.max(...somas,1);
+  const W=920,H=320, escala=(H-80)/maxS;
+  const x = j => 24 + j*(W-48)/(ANOS.length-1);
+  const meio = H/2;
+  let acc = ANOS.map((_,j)=> -(somas[j]*escala)/2);
+  let camadasSvg="";
+  camadas.forEach((nome,i)=>{
+    const sup = acc.map((a,j)=>[x(j), meio+a]);
+    const inf = acc.map((a,j)=>[x(j), meio+a+M[i][j]*escala]);
+    acc = acc.map((a,j)=>a+M[i][j]*escala);
+    const dPath = smoothPath(sup)+" L"+inf[inf.length-1].map(v=>v.toFixed(1)).join(",")+" "+smoothPath([...inf].reverse()).slice(1)+" Z";
+    camadasSvg+=`<path d="${dPath}" fill="${DONUT_CORES[i%DONUT_CORES.length]}" opacity="0.92"><title>${esc(nome)}</title></path>`;
+  });
+  let eixo=`<line x1="24" y1="${H-24}" x2="${W-24}" y2="${H-24}" stroke="${INK}" stroke-width="1"/>`;
+  ANOS.forEach((a,j)=>{ if(j%2===0) eixo+=`<text x="${x(j)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${MUT}" font-family="var(--mono)">${String(a).slice(2)}</text>`; });
+  const legenda = camadas.map((c,i)=>{
+    const n = M[i].reduce((s,v)=>s+v,0);
+    return `<span><i style="background:${DONUT_CORES[i%DONUT_CORES.length]}"></i>${esc(c)} (${n})</span>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução das áreas ao longo do tempo">${camadasSvg}${eixo}</svg><div class="legend">${legenda}</div>`;
+}
+
+/* treemap de áreas (squarified) */
+function svgTreemap(dados){
+  const itens = Object.entries(contagem(dados,"ar")).sort((a,b)=>b[1]-a[1]);
+  if(!itens.length) return `<p class="mono" style="font-size:12px;color:${MUT}">Sem dados.</p>`;
+  const top = itens.slice(0,11).map(e=>[...e]);
+  const resto = itens.slice(11).reduce((s,e)=>s+e[1],0);
+  if(resto>0) top.push(["Demais áreas", resto]);
+  const W=640,H=440, total=top.reduce((s,e)=>s+e[1],0);
+  const escala=(W*H)/total;
+
+  function layoutRow(row, w, x, y, h, out){
+    const somaRow = row.reduce((s,r)=>s+r[1],0)*escala;
+    const comp = somaRow/w;
+    let off=0;
+    row.forEach(r=>{
+      const larg = r[1]*escala/comp;
+      out.push([x, y+off, comp, larg, r]);
+      off += larg;
+    });
+    return comp;
+  }
+  function worst(row, w){
+    const soma = row.reduce((s,r)=>s+r[1],0)*escala;
+    const mx = Math.max(...row.map(r=>r[1]))*escala, mn = Math.min(...row.map(r=>r[1]))*escala;
+    return Math.max((w*w*mx)/(soma*soma), (soma*soma)/(w*w*mn));
+  }
+  const rects=[];
+  let rem=[...top], cx0=0, cy0=0, cw=W, ch=H, row=[];
+  while(rem.length){
+    const w = Math.min(cw,ch);
+    const prox = rem[0];
+    if(!row.length || worst([...row,prox], w) <= worst(row, w)){
+      row.push(prox); rem.shift();
+    }else{
+      if(cw<=ch){ const usado=layoutRow(row, cw, cx0, cy0, ch, rects); cy0+=usado; ch-=usado; }
+      else{ const usado=layoutRow(row, ch, cx0, cy0, cw, rects); cx0+=usado; cw-=usado; }
+      row=[];
+    }
+  }
+  if(row.length){
+    if(cw<=ch) layoutRow(row, cw, cx0, cy0, ch, rects);
+    else layoutRow(row, ch, cx0, cy0, cw, rects);
+  }
+  let svg="";
+  rects.forEach(([x,y,w,h,r],i)=>{
+    const [nome,n]=r;
+    const cor = DONUT_CORES[i%DONUT_CORES.length];
+    svg+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0,w-2).toFixed(1)}" height="${Math.max(0,h-2).toFixed(1)}" fill="${cor}"><title>${esc(nome)}: ${n}</title></rect>`;
+    if(w>90 && h>34){
+      const curto = nome.length>w/6.6 ? nome.slice(0,Math.floor(w/6.6)-1)+"…" : nome;
+      svg+=`<text x="${(x+7).toFixed(1)}" y="${(y+17).toFixed(1)}" font-size="10.5" fill="oklch(0.99 0 0)" font-family="var(--mono)">${esc(curto.toUpperCase())}</text>`;
+      svg+=`<text x="${(x+7).toFixed(1)}" y="${(y+31).toFixed(1)}" font-size="11" fill="oklch(0.99 0 0 / 0.8)" font-family="var(--mono)">${n}</text>`;
+    }
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de áreas (treemap)">${svg}</svg>`;
+}
+
+/* linha do tempo das orientações (pontos por orientador e ano) */
+function svgTimeline(dados){
+  const top = Object.entries(contagem(dados,"o")).sort((a,b)=>b[1]-a[1]).slice(0,10).map(e=>e[0]);
+  if(!top.length) return `<p class="mono" style="font-size:12px;color:${MUT}">Sem dados.</p>`;
+  const W=920, lh=38, H=top.length*lh+46, LBL=236;
+  const x = ano => LBL + (ano-ANOS[0])*(W-LBL-30)/(ANOS[ANOS.length-1]-ANOS[0]);
+  let svg="";
+  ANOS.forEach(a=>{ if(a%2===0) svg+=`<text x="${x(a)}" y="${H-6}" text-anchor="middle" font-size="11" fill="${MUT}" font-family="var(--mono)">${a}</text>`; });
+  top.forEach((nome,i)=>{
+    const base = 26+i*lh;
+    const curto = nome.length>32 ? nome.slice(0,31)+"…" : nome;
+    svg+=`<text x="${LBL-12}" y="${base+4}" text-anchor="end" font-size="11" fill="${INK}" font-family="var(--mono)">${esc(curto.toUpperCase())}<title>${esc(nome)}</title></text>`;
+    svg+=`<line x1="${LBL}" y1="${base}" x2="${W-30}" y2="${base}" stroke="var(--line)"/>`;
+    const porAno = {};
+    dados.filter(d=>d.o===nome).forEach(d=>{ (porAno[d.y]=porAno[d.y]||[]).push(d); });
+    Object.entries(porAno).forEach(([ano,lista])=>{
+      lista.forEach((d,k)=>{
+        svg+=`<circle cx="${x(+ano).toFixed(1)}" cy="${base-7-k*10.5}" r="4.4" fill="${d.s==="Feminino"?ACC:INK}"><title>${esc(d.t)} — ${esc(d.a)} (${d.y})</title></circle>`;
+      });
+    });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linha do tempo das orientações">${svg}</svg>
+  <div class="legend"><span><i style="background:${ACC}"></i>Autora</span><span><i style="background:${INK}"></i>Autor</span></div>`;
+}
+
 /* ---------- orientadores ---------- */
 let orientSel = null;
 
@@ -777,13 +952,24 @@ function renderPremiadas(){
 }
 
 /* ---------- panorama ---------- */
+let hemDim = "sexo";
 function renderGraficos(filtrados){
   $("#ch-anos").innerHTML = svgBarrasAnos(filtrados, 920);
   $("#ch-areas").innerHTML = svgBarrasH(Object.entries(contagem(filtrados,"ar")).sort((a,b)=>b[1]-a[1]), "Áreas mais frequentes", 12);
   $("#ch-abrangencia").innerHTML = svgBarrasH(Object.entries(contagem(filtrados,"ab")).sort((a,b)=>b[1]-a[1]), "Abrangência espacial", 12);
   $("#ch-sexo").innerHTML = svgSexo(filtrados);
   $("#ch-orientadores").innerHTML = svgBarrasH(Object.entries(contagem(filtrados,"o")).sort((a,b)=>b[1]-a[1]), "Orientadores com mais monografias", 10);
+  $("#ch-hemiciclo").innerHTML = svgHemiciclo(filtrados, hemDim);
+  $("#ch-stream").innerHTML = svgStream(filtrados);
+  $("#ch-treemap").innerHTML = svgTreemap(filtrados);
+  $("#ch-timeline").innerHTML = svgTimeline(filtrados);
 }
+$("#hem-dim").addEventListener("click", e=>{
+  const b = e.target.closest(".pill"); if(!b) return;
+  hemDim = b.dataset.dim;
+  document.querySelectorAll("#hem-dim .pill").forEach(p=>p.setAttribute("aria-pressed", p===b ? "true":"false"));
+  $("#ch-hemiciclo").innerHTML = svgHemiciclo(filtrar(), hemDim);
+});
 
 /* ---------- exportação CSV ---------- */
 $("#btn-csv").addEventListener("click", ()=>{
